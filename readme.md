@@ -20,9 +20,13 @@ GET  /users/signin : Demande 2 body param "username" et "password"
 POST /tweets :       Demande 2 body param "content" et "token"
                      Retourne "result" (Boolean) et si "result" true: "_id" (ObjectId)
 
-** recupere un tweet par son id **
+** Recupere tous les tweets, leplus récent d'abord **
+GET /tweets :        Demande -
+                     Retourne "result" (Boolean) et si "result" true: "tweets" (la liste des tweets)
+
+** Recupere un tweet par son id **
 GET /tweets/byid :   Demande 1 body param "_id"
-                     Retourne "result" (Boolean) et si "result" true: le tweet
+                     Retourne "result" (Boolean) et si "result" true: "tweet" (le tweet)
 
 ** Détruit un tweet existant par son id **
 DEL  /tweets/byid :  Demande 2 body param "_id" et "token"
