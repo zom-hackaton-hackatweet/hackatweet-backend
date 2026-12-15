@@ -4,8 +4,9 @@ var router = express.Router();
 require('../models/connection');
 const User = require('../models/users');
 const Tweet = require('../models/tweets');
+const Trend = require('../models/trends');
 const { checkBody } = require('../modules/checkBody');
-const { isValidMongoId } = require('../modules/isValid');
+const { isValidMongoId, isValidMongoIdList } = require('../modules/isValid');
 //const uid2 = require('uid2');
 //const bcrypt = require('bcrypt');
 
@@ -33,7 +34,30 @@ router.get('/byid', async function(req, res, next) {
   } else {
     res.json({ result: false });
   }
+});
 
+
+/* Get a given tweet list using their ids */
+router.get('/byidlist', async function(req, res, next) {
+    console.log( req.body._idList );
+  if ( !isValidMongoIdList( req.body._idList) ) {
+    res.json({ result: false });
+    return;
+  }
+
+  const listLength = req.body._idList.length;
+  const tweets = await Tweet.find( { _id: { $in: req.body._idList } } ).populate("owner_id liked_ids").select(/*'-_id */'-__v').lean().sort({ date: -1 });
+
+  if ( tweets.length === listLength ) {
+    //console.log( "GET curTweet", tweets );
+    const tweets2 = tweets.map( ({ owner_id, liked_ids, ...remaining }) => { return { ...remaining, owner: owner_id.username, likes: liked_ids.map( (user) => user.username ) } } );
+    //tweets2.sort( (a, b) => b.date - a.date ); //Pas besoin car trié directement par MongoDB avec .sort({ date: -1 })
+    //console.log( "GET tweets2", tweets2 );
+
+    res.json({ result: true, tweets: tweets2 });
+  } else {
+    res.json({ result: false });
+  }
 });
 
 

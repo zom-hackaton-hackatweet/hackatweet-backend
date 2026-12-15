@@ -1,0 +1,54 @@
+const mongoose = require('mongoose');
+var express = require('express');
+var router = express.Router();
+
+require('../models/connection');
+const Trend = require('../models/trends');
+//const { checkBody } = require('../modules/checkBody');
+const { isValidMongoId } = require('../modules/isValid');
+
+
+/* Get a given trend using its id */
+router.get('/byid', async function(req, res, next) {
+  //let isOk = false;
+  if ( !isValidMongoId( req.body._id) ) {
+    res.json({ result: false });
+    return;
+  }
+
+  const _id = req.body._id.trim();
+
+  //const trend = await Trend.findOne( { _id } ).select(/*'-_id */'-__v').lean();
+  // Calcul du nombre de tweets associés à ce trend avec aggregation pipeline (compliqué pour 1 element - utile pour tri si plusieurs trends)
+  const trend = await Trend.aggregate( [
+    { $match: { _id: new mongoose.Types.ObjectId(_id) } }, //{ $match: { _id } } ne fonctionne pas car _id est un ObjectId et req.body._id est une string
+    { $addFields: { tweets_nb: { $size: { $ifNull: [ "$tweet_ids", [] ] } } } }, //$ifNull pour éviter une erreur si tweet_ids est null ou inexistant
+  ] );
+  if ( trend ) {
+    //console.log( "GET trend", trend );
+    res.json({ result: true, trend });
+  } else {
+    res.json({ result: false });
+  }
+
+});
+
+
+/* Get all trends, with more tweets first */
+router.get('/', async (req, res) => {
+
+  //const trends = await Trend.find().select(/*'-_id */'-__v').lean().sort({ date: -1 });
+  // Calcul du nombre de tweets associés à aux trends avec aggregation pipeline - utile pour tri selon nb de tweets pour plusieurs trends)
+  const trends = await Trend.aggregate( [
+    { $addFields: { tweets_nb: { $size: { $ifNull: [ "$tweet_ids", [] ] } } } },
+    { $sort: { tweets_nb: -1 } },
+  ] );
+  if ( trends ) {
+    res.json({ result: true, trends });
+  } else {
+    res.json({ result: false });
+  }
+});
+
+
+module.exports = router;
