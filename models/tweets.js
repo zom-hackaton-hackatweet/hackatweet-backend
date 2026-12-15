@@ -1,10 +1,10 @@
 const mongoose = require('mongoose');
 
 const tweetSchema = mongoose.Schema({
-	uid: String,
+	//uid: String,
 	content: String,
-	author: String,
-	likes: [ { type: mongoose.Schema.Types.ObjectId, ref: 'users' } ],
+	owner_id: { type: mongoose.Schema.Types.ObjectId, ref: 'users' },
+	liked_ids: [ { type: mongoose.Schema.Types.ObjectId, ref: 'users' } ],
 });
 
 const Tweet = mongoose.model('tweets', tweetSchema);

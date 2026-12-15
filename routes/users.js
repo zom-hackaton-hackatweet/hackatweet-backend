@@ -1,9 +1,57 @@
 var express = require('express');
 var router = express.Router();
 
-/* GET users listing. */
-router.get('/', function(req, res, next) {
-  res.send('respond with a resource');
+require('../models/connection');
+const User = require('../models/users');
+const { checkBody } = require('../modules/checkBody');
+const uid2 = require('uid2');
+const bcrypt = require('bcrypt');
+
+
+router.post('/signup', async (req, res) => {
+  let isOk = false;
+  let token = '';
+	if (!checkBody(req.body, ['username', 'password'])) {
+    res.json({ result: false });
+    return;
+  }
+
+  // Check if the user has not already been registered
+  rec = await User.findOne({ username: req.body.username });
+  if (rec === null) {
+    token = uid2(32);
+    const newUser = new User({
+      username: req.body.username,
+      password: bcrypt.hashSync( req.body.password, 10),
+      token,
+    });
+    //console.log( newUser )
+
+    await newUser.save();
+    isOk = true ;
+  }
+
+  // User already exists in database
+  res.json({ result: isOk, token });
+});
+
+
+router.post('/signin', async (req, res) => {
+  let isOk = false;
+  let token = '';
+  if (!checkBody(req.body, ['username', 'password'])) {
+    res.json({ result: isOk });
+    return;
+  }
+
+  rec = await User.findOne({ username: req.body.username });
+  if ( rec && bcrypt.compareSync(req.body.password, rec.password) ) {
+      isOk = true;
+      token = rec.token;
+  }
+
+  //console.log( "{ result: isOk, token }", { result: isOk, token } )
+  res.json( { result: isOk, token } );
 });
 
 module.exports = router;

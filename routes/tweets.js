@@ -1,9 +1,120 @@
 var express = require('express');
 var router = express.Router();
 
-/* GET users listing. */
-router.get('/', function(req, res, next) {
-  res.send('respond with a resource');
+require('../models/connection');
+const User = require('../models/users');
+const Tweet = require('../models/tweets');
+const { checkBody } = require('../modules/checkBody');
+const { isValidMongoId } = require('../modules/isValid');
+//const uid2 = require('uid2');
+//const bcrypt = require('bcrypt');
+
+
+router.get('/byid', async function(req, res, next) {
+  //let isOk = false;
+  if ( !isValidMongoId( req.body._id) ) {
+    res.json({ result: false });
+    return;
+  }
+
+  const _id = req.body._id.trim();
+
+  const curTweet = await Tweet.findOne( { _id } ).populate("owner_id liked_ids").select(/*'-_id */'-__v').lean();
+  if ( curTweet ) {
+    console.log( "GET curTweet", curTweet );
+    const { owner_id, liked_ids, ...curTw2 } = curTweet;
+    console.log( "GET curTw2", curTw2 );
+    curTw2.owner = owner_id.username;
+    curTw2.likes = liked_ids.map( (user) => user.username );
+    console.log( "GET curTw2 bis", curTw2 );
+
+    res.json({ result: true, tweet: curTw2 });
+  } else {
+    res.json({ result: false });
+  }
+
 });
+
+
+router.patch('/byid', async (req, res) => {
+  if ( !isValidMongoId( req.body._id ) || !checkBody( req.body, [ 'token' ] ) ) {
+    res.json({ result: false });
+    return;
+  }
+
+  const token = req.body.token.trim();
+  const _id = req.body._id.trim();
+
+  const curTweet = await Tweet.findOne( { _id } ).populate("liked_ids");
+  const curUser = await User.findOne( { token } );
+  if ( curTweet && curUser ) {
+    let property = {};
+    let added = false;
+    if ( curTweet.liked_ids.some( (user_id) => user_id.equals( curUser._id ) ) ) {
+      property = { $pull: { liked_ids: curUser._id } };
+    } else {
+      property = { $push: { liked_ids: curUser._id } };
+      added = true;
+    }
+    const updTweet = await Tweet.findByIdAndUpdate( _id,
+      property,
+      { returnDocument: 'after' }
+    ).populate("liked_ids");
+    const like_names = updTweet.liked_ids.map( (user) => user.username );
+    //console.log( "PATCH updTweet", updTweet );
+    res.json({ result: true, added, like_names });
+  } else {
+    res.json({ result: false });
+  }
+});
+
+
+router.delete('/byid', async (req, res) => {
+  let deleted = false;
+  if ( !isValidMongoId( req.body._id ) || !checkBody( req.body, [ 'token' ] ) ) {
+    res.json({ result: false });
+    return;
+  }
+
+  const token = req.body.token.trim();
+  const _id = req.body._id.trim();
+
+  const curTweet = await Tweet.findOne( { _id } ).populate("owner_id");
+  if ( curTweet && curTweet.owner_id.token === token ) {
+    await Tweet.deleteOne( { _id } );
+    deleted = true;
+  }
+
+  res.json({ "result": deleted });
+});
+
+
+router.post('/byid', async (req, res) => {
+  if (!checkBody(req.body, [ 'content', 'token' ])) {
+    res.json({ result: false });
+    return;
+  }
+
+  const token = req.body.token.trim();
+  const content = req.body.content.trim();
+
+  const curUser = await User.findOne( { token } );
+  if ( curUser ) {
+
+    let newTweet = {
+      content,
+      owner_id: curUser._id,
+      liked_ids: [],
+    };
+    
+    //si utilisation de .save() alors il faux créer le document MongoDb avant avec "newTweet = new Tweet( blabla )"
+    newTweet = await Tweet.create( newTweet );
+    //console.log( "POST newTweet", newTweet )
+    res.json({ "result": true, "_id": newTweet._id });
+  } else {
+    res.json({ "result": false });
+  }
+});
+
 
 module.exports = router;

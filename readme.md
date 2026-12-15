@@ -1,15 +1,33 @@
 Pour lancer l'appli faire un fichier .env qui contient la string de co à mongoDB soit :
   CONNECTION_STRING="MaStringDeCo" incluant le nom de la DB
 
-Ladite DB doit avoir les collections "trips", "carts" et "bookings".
+Ladite DB utilise les collections "users" et "tweets".
 
 
 Les routes de l'app sont :
 
-GET  /travel  : demande 3 queries "departure", "arrival" et "date"
-GET  /cart    : demande -
-POST /cart    : demande 1 body "tripId"
-DEL  /cart    : demande 1 body "cartId"
-GET  /booking : demande -
-POST /booking : demande 1 body "cartIdList"
-DEL  /booking : demande 1 body "bookingId"
+** Ajoute un nouvel user **
+GET  /users/signup : Demande 2 body param "username" et "password"
+                     Retourne "result" (Boolean) et si "result" true: "token" (String)
+
+** Connecte un user existant **
+GET  /users/signin : Demande 2 body param "username" et "password"
+                     Retourne "result" (Boolean) et si "result" true: "token" (String)
+
+
+
+** recupere une tweet par son id **
+GET /tweets/byid :   Demande 1 body param "_id"
+                     Retourne "result" (Boolean) et si "result" true: le tweet
+
+** Ajoute un nouveau tweet **
+POST /tweets/byid :  Demande 2 body param "content" et "token"
+                     Retourne "result" (Boolean) et si "result" true: "_id" (ObjectId)
+
+** Détruit un tweet existant par son id **
+DEL  /tweets/byid :  Demande 2 body param "_id" et "token"
+                     Retourne "result" (Boolean)
+
+** Ajoute/supprime un like sur un tweet par son id **
+PATCH /tweets/byid : Demande 2 body param "_id" et "token"
+                     Retourne "result" (Boolean) et si "result" true: "added" (Boolean) et "like_names" ([String])
