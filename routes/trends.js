@@ -23,6 +23,7 @@ router.get('/byid', async function(req, res, next) {
   const trend = await Trend.aggregate( [
     { $match: { _id: new mongoose.Types.ObjectId(_id) } }, //{ $match: { _id } } ne fonctionne pas car _id est un ObjectId et req.body._id est une string
     { $addFields: { tweets_nb: { $size: { $ifNull: [ "$tweet_ids", [] ] } } } }, //$ifNull pour éviter une erreur si tweet_ids est null ou inexistant
+    { $project: { __v: 0 } } // Supprime __v de tous les résultats
   ] );
   if ( trend ) {
     //console.log( "GET trend", trend );
@@ -42,6 +43,7 @@ router.get('/', async (req, res) => {
   const trends = await Trend.aggregate( [
     { $addFields: { tweets_nb: { $size: { $ifNull: [ "$tweet_ids", [] ] } } } },
     { $sort: { tweets_nb: -1 } },
+    { $project: { __v: 0 } } // Supprime __v de tous les résultats
   ] );
   if ( trends ) {
     res.json({ result: true, trends });

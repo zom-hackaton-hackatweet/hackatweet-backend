@@ -39,7 +39,7 @@ router.get('/byid', async function(req, res, next) {
 
 /* Get a given tweet list using their ids */
 router.get('/byidlist', async function(req, res, next) {
-    console.log( req.body._idList );
+  //console.log( req.body._idList );
   if ( !isValidMongoIdList( req.body._idList) ) {
     res.json({ result: false });
     return;
@@ -110,6 +110,12 @@ router.delete('/byid', async (req, res) => {
   if ( curTweet && curTweet.owner_id.token === token ) {
     await Tweet.deleteOne( { _id } );
     deleted = true;
+
+    await Trend.updateMany(
+      { tweet_ids: _id }, // Filtre : cherche tous les trends liés à ce tweet
+      { $pull: { tweet_ids: _id } } // Action : retire cet ID du tableau tweet_ids
+    );
+    await Trend.deleteMany( { tweet_ids: { $size: 0 } } ); // Supprime les trends qui n'ont plus de tweets associés
   }
 
   res.json({ "result": deleted });
@@ -139,6 +145,18 @@ router.post('/', async (req, res) => {
     //si utilisation de .save() alors il faux créer le document MongoDb avant avec "newTweet = new Tweet( blabla )"
     newTweet = await Tweet.create( newTweet );
     //console.log( "POST newTweet", newTweet )
+
+    // Le "|| []" évite que la variable soit "null" s'il n'y a aucun hashtag
+    const hashtags = (content.match(/#[a-zA-Z0-9_À-ÿ]+/g) || []).map( (hashtag) => hashtag.toLowerCase() );
+
+    // Mise à jour ou création de chaque hashtag en parallèle
+    await Promise.all(
+      hashtags.map( tag => Trend.findOneAndUpdate( { hashtag: tag },
+          { $addToSet: { tweet_ids: newTweet._id } }, // Ajoute l'ID au tableau sans doublon
+          { upsert: true, new: true } // Crée le document s'il n'existe pas
+      ) )
+    );
+
     res.json({ "result": true, "_id": newTweet._id });
   } else {
     res.json({ "result": false });

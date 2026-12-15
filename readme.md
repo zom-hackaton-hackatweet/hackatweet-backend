@@ -6,6 +6,8 @@ Ladite DB utilise les collections "users" et "tweets".
 
 Les routes de l'app sont :
 
+///// USERS //////
+------------------
 ** Ajoute un nouvel user **
 GET  /users/signup : Demande 3 body param "username", "firstname" et "password"
                      Retourne "result" (Boolean) et si "result" true: "token" (String)
@@ -14,8 +16,8 @@ GET  /users/signup : Demande 3 body param "username", "firstname" et "password"
 GET  /users/signin : Demande 2 body param "username" et "password"
                      Retourne "result" (Boolean) et si "result" true: "token" (String) et "firstname" (String)
 
-
-
+///// TWEETS //////
+-------------------
 ** Ajoute un nouveau tweet **
 POST /tweets :       Demande 2 body param "content" et "token"
                      Retourne "result" (Boolean) et si "result" true: "_id" (ObjectId)
@@ -40,8 +42,8 @@ DEL  /tweets/byid :  Demande 2 body param "_id" et "token"
 PATCH /tweets/byid : Demande 2 body param "_id" et "token"
                      Retourne "result" (Boolean) et si "result" true: "added" (Boolean) et "liked_names" ([String])
 
-
-
+///// TRENDS //////
+-------------------
 ** Recupere tous les trends, trié par nombre descendant de hashtag **
 GET /trends :        Demande -
                      Retourne "result" (Boolean) et si "result" true: "trends" (la liste des trends)
