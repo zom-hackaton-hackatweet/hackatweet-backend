@@ -127,7 +127,7 @@ router.get('/', async (req, res) => {
 
   const tweets = await Tweet.find().populate("owner_id liked_ids").select(/*'-_id */'-__v').lean().sort({ date: -1 });
   if ( tweets ) {
-    console.log( "GET curTweet", tweets );
+    //console.log( "GET curTweet", tweets );
     const tweets2 = tweets.map( ({ owner_id, liked_ids, ...remaining }) => { return { ...remaining, owner: owner_id.username, likes: liked_ids.map( (user) => user.username ) } } );
     //tweets2.sort( (a, b) => b.date - a.date ); //Pas besoin car trié directement par MongoDB avec .sort({ date: -1 })
     //console.log( "GET tweets2", tweets2 );
