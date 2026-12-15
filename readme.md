@@ -7,12 +7,12 @@ Ladite DB utilise les collections "users" et "tweets".
 Les routes de l'app sont :
 
 ** Ajoute un nouvel user **
-GET  /users/signup : Demande 2 body param "username" et "password"
+GET  /users/signup : Demande 3 body param "username", "firstname" et "password"
                      Retourne "result" (Boolean) et si "result" true: "token" (String)
 
 ** Connecte un user existant **
 GET  /users/signin : Demande 2 body param "username" et "password"
-                     Retourne "result" (Boolean) et si "result" true: "token" (String)
+                     Retourne "result" (Boolean) et si "result" true: "token" (String) et "firstname" (String)
 
 
 

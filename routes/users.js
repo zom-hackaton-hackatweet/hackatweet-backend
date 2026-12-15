@@ -11,7 +11,7 @@ const bcrypt = require('bcrypt');
 router.post('/signup', async (req, res) => {
   let isOk = false;
   let token = '';
-	if (!checkBody(req.body, ['username', 'password'])) {
+	if (!checkBody(req.body, [ 'username', 'password', 'firstname' ])) {
     res.json({ result: false });
     return;
   }
@@ -20,9 +20,13 @@ router.post('/signup', async (req, res) => {
   rec = await User.findOne({ username: req.body.username });
   if (rec === null) {
     token = uid2(32);
+    const username = req.body.username.trim();
+    const firstname = req.body.firstname.trim();
+    const password = bcrypt.hashSync( req.body.password.trim(), 10);
     const newUser = new User({
-      username: req.body.username,
-      password: bcrypt.hashSync( req.body.password, 10),
+      username,
+      firstname,
+      password,
       token,
     });
     //console.log( newUser )
@@ -39,6 +43,7 @@ router.post('/signup', async (req, res) => {
 router.post('/signin', async (req, res) => {
   let isOk = false;
   let token = '';
+  let firstname = '';
   if (!checkBody(req.body, ['username', 'password'])) {
     res.json({ result: isOk });
     return;
@@ -48,10 +53,11 @@ router.post('/signin', async (req, res) => {
   if ( rec && bcrypt.compareSync(req.body.password, rec.password) ) {
       isOk = true;
       token = rec.token;
+      firstname = rec.firstname;
   }
 
   //console.log( "{ result: isOk, token }", { result: isOk, token } )
-  res.json( { result: isOk, token } );
+  res.json( { result: isOk, token, firstname } );
 });
 
 module.exports = router;
