@@ -16,13 +16,13 @@ GET  /users/signin : Demande 2 body param "username" et "password"
 
 
 
-** recupere une tweet par son id **
+** Ajoute un nouveau tweet **
+POST /tweets :       Demande 2 body param "content" et "token"
+                     Retourne "result" (Boolean) et si "result" true: "_id" (ObjectId)
+
+** recupere un tweet par son id **
 GET /tweets/byid :   Demande 1 body param "_id"
                      Retourne "result" (Boolean) et si "result" true: le tweet
-
-** Ajoute un nouveau tweet **
-POST /tweets/byid :  Demande 2 body param "content" et "token"
-                     Retourne "result" (Boolean) et si "result" true: "_id" (ObjectId)
 
 ** Détruit un tweet existant par son id **
 DEL  /tweets/byid :  Demande 2 body param "_id" et "token"
@@ -30,4 +30,4 @@ DEL  /tweets/byid :  Demande 2 body param "_id" et "token"
 
 ** Ajoute/supprime un like sur un tweet par son id **
 PATCH /tweets/byid : Demande 2 body param "_id" et "token"
-                     Retourne "result" (Boolean) et si "result" true: "added" (Boolean) et "like_names" ([String])
+                     Retourne "result" (Boolean) et si "result" true: "added" (Boolean) et "liked_names" ([String])

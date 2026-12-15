@@ -103,6 +103,7 @@ router.post('/byid', async (req, res) => {
 
     let newTweet = {
       content,
+      date: Date.now(),
       owner_id: curUser._id,
       liked_ids: [],
     };
