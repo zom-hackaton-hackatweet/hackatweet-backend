@@ -11,6 +11,65 @@ const { isValidMongoId, isValidMongoIdList } = require('../modules/isValid');
 //const bcrypt = require('bcrypt');
 
 
+/* Create a tweet */
+router.post('/', async (req, res) => {
+  if (!checkBody(req.body, [ 'content', 'token' ])) {
+    res.json({ result: false });
+    return;
+  }
+
+  const token = req.body.token.trim();
+  const content = req.body.content.trim();
+
+  const curUser = await User.findOne( { token } );
+  if ( curUser ) {
+
+    let newTweet = {
+      content,
+      date: Date.now(),
+      owner_id: curUser._id,
+      liked_ids: [],
+    };
+
+    //si utilisation de .save() alors il faux créer le document MongoDb avant avec "newTweet = new Tweet( blabla )"
+    newTweet = await Tweet.create( newTweet );
+    //console.log( "POST newTweet", newTweet )
+
+    // Le "|| []" évite que la variable soit "null" s'il n'y a aucun hashtag
+    const hashtags = (content.match(/#[a-zA-Z0-9_À-ÿ]+/g) || []).map( (hashtag) => hashtag.toLowerCase() );
+
+    // Mise à jour ou création de chaque hashtag en parallèle
+    await Promise.all(
+      hashtags.map( tag => Trend.findOneAndUpdate( { hashtag: tag },
+          { $addToSet: { tweet_ids: newTweet._id } }, // Ajoute l'ID au tableau sans doublon
+          { upsert: true, new: true } // Crée le document s'il n'existe pas
+      ) )
+    );
+
+    res.json({ "result": true, "_id": newTweet._id });
+  } else {
+    res.json({ "result": false });
+  }
+});
+
+
+/* Get all tweets, newest first */
+router.get('/', async (req, res) => {
+
+  const tweets = await Tweet.find().populate("owner_id liked_ids").select(/*'-_id */'-__v').lean().sort({ date: -1 });
+  if ( tweets ) {
+    //console.log( "GET curTweet", tweets );
+    const tweets2 = tweets.map( ({ owner_id, liked_ids, ...remaining }) => { return { ...remaining, owner: { username: owner_id.username, firstname: owner_id.firstname }, likes: liked_ids.map( (user) => user.username ) } } );
+    //tweets2.sort( (a, b) => b.date - a.date ); //Pas besoin car trié directement par MongoDB avec .sort({ date: -1 })
+    //console.log( "GET tweets2", tweets2 );
+
+    res.json({ result: true, tweets: tweets2 });
+  } else {
+    res.json({ result: false });
+  }
+});
+
+
 /* Get a given tweet using its id */
 router.get('/byid', async function(req, res, next) {
   //let isOk = false;
@@ -26,7 +85,7 @@ router.get('/byid', async function(req, res, next) {
     //console.log( "GET curTweet", curTweet );
     const { owner_id, liked_ids, ...curTw2 } = curTweet;
     //console.log( "GET curTw2", curTw2 );
-    curTw2.owner = owner_id.username;
+    curTw2.owner = { username: owner_id.username, firstname: owner_id.firstname };
     curTw2.likes = liked_ids.map( (user) => user.username );
     //console.log( "GET curTw2 bis", curTw2 );
 
@@ -50,7 +109,7 @@ router.get('/byidlist', async function(req, res, next) {
 
   if ( tweets.length === listLength ) {
     //console.log( "GET curTweet", tweets );
-    const tweets2 = tweets.map( ({ owner_id, liked_ids, ...remaining }) => { return { ...remaining, owner: owner_id.username, likes: liked_ids.map( (user) => user.username ) } } );
+    const tweets2 = tweets.map( ({ owner_id, liked_ids, ...remaining }) => { return { ...remaining, owner: { username: owner_id.username, firstname: owner_id.firstname }, likes: liked_ids.map( (user) => user.username ) } } );
     //tweets2.sort( (a, b) => b.date - a.date ); //Pas besoin car trié directement par MongoDB avec .sort({ date: -1 })
     //console.log( "GET tweets2", tweets2 );
 
@@ -119,65 +178,6 @@ router.delete('/byid', async (req, res) => {
   }
 
   res.json({ "result": deleted });
-});
-
-
-/* Create a tweet */
-router.post('/', async (req, res) => {
-  if (!checkBody(req.body, [ 'content', 'token' ])) {
-    res.json({ result: false });
-    return;
-  }
-
-  const token = req.body.token.trim();
-  const content = req.body.content.trim();
-
-  const curUser = await User.findOne( { token } );
-  if ( curUser ) {
-
-    let newTweet = {
-      content,
-      date: Date.now(),
-      owner_id: curUser._id,
-      liked_ids: [],
-    };
-    
-    //si utilisation de .save() alors il faux créer le document MongoDb avant avec "newTweet = new Tweet( blabla )"
-    newTweet = await Tweet.create( newTweet );
-    //console.log( "POST newTweet", newTweet )
-
-    // Le "|| []" évite que la variable soit "null" s'il n'y a aucun hashtag
-    const hashtags = (content.match(/#[a-zA-Z0-9_À-ÿ]+/g) || []).map( (hashtag) => hashtag.toLowerCase() );
-
-    // Mise à jour ou création de chaque hashtag en parallèle
-    await Promise.all(
-      hashtags.map( tag => Trend.findOneAndUpdate( { hashtag: tag },
-          { $addToSet: { tweet_ids: newTweet._id } }, // Ajoute l'ID au tableau sans doublon
-          { upsert: true, new: true } // Crée le document s'il n'existe pas
-      ) )
-    );
-
-    res.json({ "result": true, "_id": newTweet._id });
-  } else {
-    res.json({ "result": false });
-  }
-});
-
-
-/* Get all tweets, newest first */
-router.get('/', async (req, res) => {
-
-  const tweets = await Tweet.find().populate("owner_id liked_ids").select(/*'-_id */'-__v').lean().sort({ date: -1 });
-  if ( tweets ) {
-    //console.log( "GET curTweet", tweets );
-    const tweets2 = tweets.map( ({ owner_id, liked_ids, ...remaining }) => { return { ...remaining, owner: owner_id.username, likes: liked_ids.map( (user) => user.username ) } } );
-    //tweets2.sort( (a, b) => b.date - a.date ); //Pas besoin car trié directement par MongoDB avec .sort({ date: -1 })
-    //console.log( "GET tweets2", tweets2 );
-
-    res.json({ result: true, tweets: tweets2 });
-  } else {
-    res.json({ result: false });
-  }
 });
 
 
