@@ -9,30 +9,23 @@ Les routes de l'app sont :
 ///// USERS //////
 ------------------
 ** Ajoute un nouvel user **
-GET  /users/signup : Demande 3 body param "username", "firstname" et "password"
-                     Retourne "result" (Boolean) et si "result" true: "token" (String)
+POST /users/signup :  Demande 3 body param "username", "firstname" et "password"
+                      Retourne "result" (Boolean) et si "result" true: "token" (String)
 
 ** Connecte un user existant **
-GET  /users/signin : Demande 2 body param "username" et "password"
-                     Retourne "result" (Boolean) et si "result" true: "token" (String) et "firstname" (String)
+POST /users/signin :  Demande 2 body param "username" et "password"
+                      Retourne "result" (Boolean) et si "result" true: "token" (String) et "firstname" (String)
 
 ///// TWEETS //////
 -------------------
 ** Ajoute un nouveau tweet **
-POST /tweets :       Demande 2 body param "content" et "token"
-                     Retourne "result" (Boolean) et si "result" true: "_id" (ObjectId)
+POST  /tweets :       Demande 2 body param "content" et "token"
+                      Retourne "result" (Boolean) et si "result" true: "_id" (ObjectId)
 
-** Recupere tous les tweets, le plus récent d'abord **
-GET /tweets :        Demande -
-                     Retourne "result" (Boolean) et si "result" true: "tweets" (la liste des tweets)
-
-** Recupere une liste de tweets, le plus récent d'abord **
-GET /tweets/byidlist : Demande 1 body param "_idList"
-                     Retourne "result" (Boolean) et si "result" true: "tweets" (la liste des tweets)
-
-** Recupere un tweet par son id **
-GET /tweets/byid :   Demande 1 body param "_id"
-                     Retourne "result" (Boolean) et si "result" true: "tweet" (le tweet)
+** Recupere tous les tweets (ou une liste), le plus récent d'abord **
+GET /tweets :         Demande -
+GET /tweets?ids=x,y : Demande 1 query param "ids" avec 1 ou plusieurs id séparés par des virgules
+                      Retourne "result" (Boolean) et si "result" true: "tweets" (la liste des tweets)
 
 ** Détruit un tweet existant par son id **
 DEL  /tweets/byid :  Demande 2 body param "_id" et "token"

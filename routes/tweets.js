@@ -54,62 +54,80 @@ router.post('/', async (req, res) => {
 
 
 /* Get all tweets, newest first */
-router.get('/', async (req, res) => {
+// router.get('/', async (req, res) => {
 
-  const tweets = await Tweet.find().populate("owner_id liked_ids").select(/*'-_id */'-__v').lean().sort({ date: -1 });
-  if ( tweets ) {
-    //console.log( "GET curTweet", tweets );
-    const tweets2 = tweets.map( ({ owner_id, liked_ids, ...remaining }) => { return { ...remaining, owner: { username: owner_id.username, firstname: owner_id.firstname }, likes: liked_ids.map( (user) => user.username ) } } );
-    //tweets2.sort( (a, b) => b.date - a.date ); //Pas besoin car trié directement par MongoDB avec .sort({ date: -1 })
-    //console.log( "GET tweets2", tweets2 );
+//   const tweets = await Tweet.find().populate("owner_id liked_ids").select(/*'-_id */'-__v').lean().sort({ date: -1 });
+//   if ( tweets ) {
+//     //console.log( "GET curTweet", tweets );
+//     const tweets2 = tweets.map( ({ owner_id, liked_ids, ...remaining }) => { return { ...remaining, owner: { username: owner_id.username, firstname: owner_id.firstname }, likes: liked_ids.map( (user) => user.username ) } } );
+//     //tweets2.sort( (a, b) => b.date - a.date ); //Pas besoin car trié directement par MongoDB avec .sort({ date: -1 })
+//     //console.log( "GET tweets2", tweets2 );
 
-    res.json({ result: true, tweets: tweets2 });
-  } else {
-    res.json({ result: false });
-  }
-});
+//     res.json({ result: true, tweets: tweets2 });
+//   } else {
+//     res.json({ result: false });
+//   }
+// });
 
 
 /* Get a given tweet using its id */
-router.get('/byid', async function(req, res, next) {
-  //let isOk = false;
-  if ( !isValidMongoId( req.body._id) ) {
-    res.json({ result: false });
-    return;
-  }
+// router.get('/byid', async function(req, res, next) {
+//   //let isOk = false;
+//   if ( !isValidMongoId( req.body._id) ) {
+//     res.json({ result: false });
+//     return;
+//   }
 
-  const _id = req.body._id.trim();
+//   const _id = req.body._id.trim();
 
-  const curTweet = await Tweet.findOne( { _id } ).populate("owner_id liked_ids").select(/*'-_id */'-__v').lean();
-  if ( curTweet ) {
-    //console.log( "GET curTweet", curTweet );
-    const { owner_id, liked_ids, ...curTw2 } = curTweet;
-    //console.log( "GET curTw2", curTw2 );
-    curTw2.owner = { username: owner_id.username, firstname: owner_id.firstname };
-    curTw2.likes = liked_ids.map( (user) => user.username );
-    //console.log( "GET curTw2 bis", curTw2 );
+//   const curTweet = await Tweet.findOne( { _id } ).populate("owner_id liked_ids").select(/*'-_id */'-__v').lean();
+//   if ( curTweet ) {
+//     //console.log( "GET curTweet", curTweet );
+//     const { owner_id, liked_ids, ...curTw2 } = curTweet;
+//     //console.log( "GET curTw2", curTw2 );
+//     curTw2.owner = { username: owner_id.username, firstname: owner_id.firstname };
+//     curTw2.likes = liked_ids.map( (user) => user.username );
+//     //console.log( "GET curTw2 bis", curTw2 );
 
-    res.json({ result: true, tweet: curTw2 });
+//     res.json({ result: true, tweet: curTw2 });
+//   } else {
+//     res.json({ result: false });
+//   }
+// });
+
+
+/* Get a given tweet list using their ids or all if no id list provided*/
+router.get('/', async function(req, res, next) {
+  //console.log( req.query.ids );
+  let findParam = {};
+  let listLength = 0;
+
+  const idList = req.query.ids;
+  if ( !idList || idList.length === 0 ) {
+    // empty: no param for .find request
   } else {
-    res.json({ result: false });
-  }
-});
-
-
-/* Get a given tweet list using their ids */
-router.get('/byidlist', async function(req, res, next) {
-  //console.log( req.body._idList );
-  if ( !isValidMongoIdList( req.body._idList) ) {
-    res.json({ result: false });
-    return;
+    ids = idList.split(',');
+    listLength = ids.length;
+    //console.log( "GET ids", ids );
+    if ( !isValidMongoIdList( ids ) ) {
+      res.json({ result: false });
+      return;
+    } else {
+      findParam = { _id: { $in: ids } };
+    }
   }
 
-  const listLength = req.body._idList.length;
-  const tweets = await Tweet.find( { _id: { $in: req.body._idList } } ).populate("owner_id liked_ids").select(/*'-_id */'-__v').lean().sort({ date: -1 });
+  const tweets = await Tweet.find( findParam ).populate("owner_id liked_ids").select(/*'-_id */'-__v').lean().sort({ date: -1 });
+  console.log( "GET curTweet", tweets, "listLength", listLength );
 
-  if ( tweets.length === listLength ) {
-    //console.log( "GET curTweet", tweets );
-    const tweets2 = tweets.map( ({ owner_id, liked_ids, ...remaining }) => { return { ...remaining, owner: { username: owner_id.username, firstname: owner_id.firstname }, likes: liked_ids.map( (user) => user.username ) } } );
+  if ( ( 0 === listLength ) || ( tweets.length === listLength ) ) {
+    const tweets2 = tweets.map( ( { owner_id, liked_ids, ...remaining } ) => {
+      return {
+         ...remaining,
+         owner: { username: owner_id.username, firstname: owner_id.firstname },
+         likes: liked_ids.map( (user) => user.username ),
+      }
+    } );
     //tweets2.sort( (a, b) => b.date - a.date ); //Pas besoin car trié directement par MongoDB avec .sort({ date: -1 })
     //console.log( "GET tweets2", tweets2 );
 

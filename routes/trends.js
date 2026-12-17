@@ -27,7 +27,7 @@ router.get('/id/:id', async function(req, res, next) {
   ] );
   if ( trend ) {
     //console.log( "GET trend", trend );
-    res.json({ result: true, trend });
+    res.json({ result: true, trend: trend[ 0 ] });
   } else {
     res.json({ result: false });
   }
