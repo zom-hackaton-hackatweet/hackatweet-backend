@@ -118,7 +118,7 @@ router.get('/', async function(req, res, next) {
   }
 
   const tweets = await Tweet.find( findParam ).populate("owner_id liked_ids").select(/*'-_id */'-__v').lean().sort({ date: -1 });
-  console.log( "GET curTweet", tweets, "listLength", listLength );
+  //console.log( "GET curTweet", tweets, "listLength", listLength );
 
   if ( ( 0 === listLength ) || ( tweets.length === listLength ) ) {
     const tweets2 = tweets.map( ( { owner_id, liked_ids, ...remaining } ) => {
