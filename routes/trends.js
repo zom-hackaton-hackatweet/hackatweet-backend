@@ -9,14 +9,14 @@ const { isValidMongoId } = require('../modules/isValid');
 
 
 /* Get a given trend using its id */
-router.get('/byid', async function(req, res, next) {
+router.get('/id/:id', async function(req, res, next) {
   //let isOk = false;
-  if ( !isValidMongoId( req.body._id) ) {
+  if ( !isValidMongoId( req.params.id) ) {
     res.json({ result: false });
     return;
   }
 
-  const _id = req.body._id.trim();
+  const _id = req.params.id;
 
   //const trend = await Trend.findOne( { _id } ).select(/*'-_id */'-__v').lean();
   // Calcul du nombre de tweets associés à ce trend avec aggregation pipeline (compliqué pour 1 element - utile pour tri si plusieurs trends)

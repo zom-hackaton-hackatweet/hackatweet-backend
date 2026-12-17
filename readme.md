@@ -49,5 +49,5 @@ GET /trends :        Demande -
                      Retourne "result" (Boolean) et si "result" true: "trends" (la liste des trends)
 
 ** Recupere un trend par son id **
-GET /trends/byid :   Demande 1 body param "_id"
+GET /trends/id/:id : Demande 1 req param "id"
                      Retourne "result" (Boolean) et si "result" true: "trend" (le trend)
