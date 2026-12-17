@@ -44,3 +44,7 @@ GET /trends :        Demande -
 ** Recupere un trend par son id **
 GET /trends/id/:id : Demande 1 req param "id"
                      Retourne "result" (Boolean) et si "result" true: "trend" (le trend)
+
+** Recupere un trend par son hashtag **
+GET /trends/ht/:ht : Demande 1 req param "ht" (SANS le #)
+                     Retourne "result" (Boolean) et si "result" true: "trend" (le trend)
