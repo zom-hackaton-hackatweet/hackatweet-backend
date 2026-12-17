@@ -163,9 +163,9 @@ router.patch('/byid', async (req, res) => {
       property,
       { returnDocument: 'after' }
     ).populate("liked_ids");
-    const like_names = updTweet.liked_ids.map( (user) => user.username );
+    const likes = updTweet.liked_ids.map( (user) => user.username );
     //console.log( "PATCH updTweet", updTweet );
-    res.json({ result: true, added, like_names });
+    res.json({ result: true, added, likes });
   } else {
     res.json({ result: false });
   }

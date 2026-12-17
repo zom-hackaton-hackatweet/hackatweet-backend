@@ -33,7 +33,7 @@ DEL  /tweets/byid :  Demande 2 body param "_id" et "token"
 
 ** Ajoute/supprime un like sur un tweet par son id **
 PATCH /tweets/byid : Demande 2 body param "_id" et "token"
-                     Retourne "result" (Boolean) et si "result" true: "added" (Boolean) et "liked_names" ([String])
+                     Retourne "result" (Boolean) et si "result" true: "added" (Boolean) et "likes" ([String])
 
 ///// TRENDS //////
 -------------------
